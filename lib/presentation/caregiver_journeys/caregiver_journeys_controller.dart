@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/caring_messages/caring_messages.dart';
@@ -22,7 +23,10 @@ abstract class _CareJourneyNotifier<T> extends Notifier<Map<String, T>> {
   T get empty;
 
   @override
-  Map<String, T> build() => const {};
+  Map<String, T> build() {
+    ref.watch(participantAccountProvider);
+    return const {};
+  }
 
   String? get _key =>
       currentCareContextKey(ref.read(currentCaringContextProvider));

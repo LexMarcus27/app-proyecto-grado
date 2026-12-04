@@ -114,7 +114,13 @@ void main() {
     final c = await _container(createDemoJourney(), role: UserRole.pcs);
     addTearDown(c.dispose);
     const sample = 'Mensaje ficticio para probar revocación en vivo.';
+    c.read(sessionControllerProvider.notifier).setSession(
+      const Session(userId: 'caregiver-m', role: UserRole.cuidador),
+    );
     expect(await c.read(caringSendControllerProvider).simulateSend('caregiver-m', sample), isTrue);
+    c.read(sessionControllerProvider.notifier).setSession(
+      const Session(userId: currentPcsId, role: UserRole.pcs),
+    );
     await _pump(tester, c, AppPath.caringInbox);
     expect(find.text(sample), findsOneWidget);
     final repo = c.read(journeyRepositoryProvider);

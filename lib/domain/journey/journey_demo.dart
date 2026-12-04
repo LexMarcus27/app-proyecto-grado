@@ -12,6 +12,7 @@ import 'relationship_type.dart';
 /// cadena `pcs-sofia` se preserva exactamente porque la autorización por tupla,
 /// las pruebas portadas y el dominio EMA dependen de ella.
 const String currentPcsId = 'pcs-sofia';
+const String demoPcsName = 'Sofía';
 
 /// Recorrido vacío inicial.
 ///

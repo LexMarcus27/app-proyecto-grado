@@ -28,14 +28,14 @@ class CareGating {
   /// `true` si la tupla exacta (`pcsId`, `caregiverId`, `personId`) de [personId]
   /// tiene invitación `accepted` y asociación `active` (autorización vigente).
   /// Mientras sea `true`, las acciones dirigidas a esa persona están habilitadas.
-  bool canStrengthen(String? personId, {String pcsId = currentPcsId}) {
+  bool canStrengthen(String? personId, {String? pcsId}) {
     return canStrengthenRelationship(_state, personId, pcsId: pcsId);
   }
 
   /// `true` si una acción de cuidado dirigida a [personId] debe quedar
   /// **deshabilitada** (no hay autorización vigente). Es el complemento de
   /// [canStrengthen], nombrado desde la perspectiva de la UI.
-  bool isActionDisabled(String? personId, {String pcsId = currentPcsId}) {
+  bool isActionDisabled(String? personId, {String? pcsId}) {
     return !canStrengthen(personId, pcsId: pcsId);
   }
 
@@ -43,7 +43,7 @@ class CareGating {
   /// (Requirement 4.5): tras una revocación —invitación no `accepted` o
   /// asociación inactiva— la autorización deja de estar vigente y el contenido
   /// dependiente del vínculo no se muestra.
-  bool isCareContentHidden(String? personId, {String pcsId = currentPcsId}) {
+  bool isCareContentHidden(String? personId, {String? pcsId}) {
     return !canStrengthen(personId, pcsId: pcsId);
   }
 

@@ -15,7 +15,8 @@ class SessionController extends Notifier<Session?> {
   Session? build() => null;
 
   /// Establece la sesión actual (p. ej. tras una activación exitosa).
-  void setSession(Session session) => state = session;
+  void setSession(Session session) =>
+      state = session.userId.trim().isEmpty ? null : session;
 
   /// Limpia la sesión actual (cierre de sesión).
   void clear() => state = null;

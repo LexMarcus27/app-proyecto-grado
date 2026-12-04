@@ -41,7 +41,7 @@ Future<void> openDemoNotification(
     context.pushNamed(AppRoute.connectionHub);
     return;
   }
-  final journey = ref.read(gatingJourneyProvider).value;
+  final journey = ref.read(gatingJourneyProvider).unwrapPrevious().value;
   final personId = notification.personId;
   if (personId == null ||
       journey == null ||

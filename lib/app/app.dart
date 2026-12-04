@@ -17,6 +17,7 @@ class ContigoApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final router = ref.watch(routerProvider);
     return MaterialApp.router(
+      key: ObjectKey(router),
       title: 'Contigo',
       theme: ContigoTheme.light(),
       routerConfig: router,

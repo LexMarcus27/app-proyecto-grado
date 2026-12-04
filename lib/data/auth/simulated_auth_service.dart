@@ -1,6 +1,13 @@
 ﻿import '../../domain/auth/auth_service.dart';
 import '../../domain/auth/session.dart';
 import '../../domain/auth/user_role.dart';
+import '../../domain/journey/journey.dart';
+
+Session demoSession(UserRole role) => Session(
+  userId: role == UserRole.cuidador ? DemoCaregiver.id : currentPcsId,
+  role: role,
+  displayName: role == UserRole.cuidador ? DemoCaregiver.name : demoPcsName,
+);
 
 /// Implementación simulada de [AuthService] (Capa_Simulada).
 ///
@@ -23,8 +30,7 @@ class SimulatedAuthService implements AuthService {
     }
     await Future<void>.delayed(verifyDelay);
     final role = normalized.startsWith('C') ? UserRole.cuidador : UserRole.pcs;
-    final userId = role == UserRole.cuidador ? 'demo-cuidador' : 'demo-pcs';
-    return Session(userId: userId, role: role);
+    return demoSession(role);
   }
 
   @override

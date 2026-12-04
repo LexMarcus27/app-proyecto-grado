@@ -12,9 +12,10 @@ import '../../domain/repositories/repositories.dart';
 /// (`generateResults`), persistiendo el `JourneyState` a través del
 /// repositorio. El cómputo de resultados es una Funcion_Simulada.
 class NetworkBuilderController {
-  NetworkBuilderController(this._repository);
+  NetworkBuilderController(this._repository, {required this.allowDemoInvites});
 
   final JourneyRepository _repository;
+  final bool allowDemoInvites;
 
   /// Agrega una persona capturada por el generador de nombres (estado inicial
   /// `pending`, sin respuestas), marcando el recorrido como `mapStarted`.
@@ -121,6 +122,7 @@ class NetworkBuilderController {
   /// ninguna asociación, por lo que no habilita acciones de asociación activa.
   /// Devuelve `true` si el estado cambió.
   Future<bool> invite(String personId) async {
+    if (!allowDemoInvites) return false;
     final journey = await _repository.loadJourney();
     final next = simulateInvite(journey, personId);
     if (identical(next, journey)) return false;
@@ -144,5 +146,7 @@ class NetworkBuilderController {
 /// Provider del controlador de construcción del mapa.
 final networkBuilderControllerProvider =
     Provider.autoDispose<NetworkBuilderController>(
-  (ref) => NetworkBuilderController(ref.read(journeyRepositoryProvider)),
+  (ref) => NetworkBuilderController(
+    ref.watch(journeyRepositoryProvider), allowDemoInvites: ref.watch(demoModeProvider),
+  ),
 );

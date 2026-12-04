@@ -35,7 +35,9 @@ Future<void> main() async {
   // decisión de qué sembrar vive aquí/en `data/journey/demo_seeder.dart`, no en
   // `LocalJourneyRepository`, que permanece genérico (coherente con 2.7).
   final bootstrap = ProviderContainer(overrides: overrides);
-  await seedDemoIfEmpty(bootstrap.read(journeyRepositoryProvider));
+  if (bootstrap.read(demoModeProvider)) {
+    await seedDemoIfEmpty(bootstrap.read(journeyRepositoryProvider));
+  }
   bootstrap.dispose();
 
   runApp(

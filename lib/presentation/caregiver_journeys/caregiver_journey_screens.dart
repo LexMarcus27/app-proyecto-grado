@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -69,7 +70,8 @@ class _CaregiverGatedScaffold extends ConsumerWidget {
                 loading: () => const Center(child: CircularProgressIndicator()),
                 error: (e, _) => Center(child: Text('No se pudo cargar: $e')),
                 data: (gating) {
-                  final careContext = gating.contextFor(DemoCaregiver.id);
+                  final caregiverId = ref.watch(currentCaregiverIdProvider);
+                  final careContext = caregiverId == null ? null : gating.contextFor(caregiverId);
                   if (careContext == null) {
                     return _BlockedByAssociation(textTheme: textTheme);
                   }
@@ -1047,7 +1049,7 @@ class _IntimateMessageBodyState extends ConsumerState<_IntimateMessageBody> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(DemoCaregiver.name, style: textTheme.titleSmall),
+                        Text(ref.watch(currentDisplayNameProvider) ?? 'Cuidador', style: textTheme.titleSmall),
                         const SizedBox(height: 4),
                         Text(message.text, style: textTheme.bodyMedium),
                       ],

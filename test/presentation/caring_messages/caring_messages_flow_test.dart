@@ -53,10 +53,16 @@ void main() {
     addTearDown(container.dispose);
 
     // Simula el envío de un mensaje por el cuidador con vínculo activo.
+    container.read(sessionControllerProvider.notifier).setSession(
+      const Session(userId: 'caregiver-m', role: UserRole.cuidador),
+    );
     final ok = await container
         .read(caringSendControllerProvider)
         .simulateSend('caregiver-m', 'Estoy pensando en ti.');
     expect(ok, isTrue);
+    container.read(sessionControllerProvider.notifier).setSession(
+      const Session(userId: currentPcsId, role: UserRole.pcs),
+    );
 
     await _pump(tester, container, AppPath.caringInbox);
 
@@ -87,9 +93,15 @@ void main() {
     final container = await _container(createDemoJourney(), role: UserRole.pcs);
     addTearDown(container.dispose);
 
-    await container
+    container.read(sessionControllerProvider.notifier).setSession(
+      const Session(userId: 'caregiver-m', role: UserRole.cuidador),
+    );
+    expect(await container
         .read(caringSendControllerProvider)
-        .simulateSend('caregiver-m', 'Me alegra que existas.');
+        .simulateSend('caregiver-m', 'Me alegra que existas.'), isTrue);
+    container.read(sessionControllerProvider.notifier).setSession(
+      const Session(userId: currentPcsId, role: UserRole.pcs),
+    );
 
     // Revoca el vínculo: todas las asociaciones inactivas.
     final repo = container.read(journeyRepositoryProvider);

@@ -7,7 +7,6 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../content/caring_messages_content.dart';
 import '../../domain/caring_messages/caring_messages.dart';
-import '../../domain/journey/caregiver.dart';
 import '../safety_plan/widgets/story_video.dart';
 import '../widgets/widgets.dart';
 import 'caring_messages_controller.dart';
@@ -101,7 +100,11 @@ class _CaringComposeScreenState extends ConsumerState<CaringComposeScreen> {
   ];
 
   // Nombre del PCS del contexto de cuidado (demo): "Sofía".
-  static const String _pcsName = 'Sofía';
+  String get _pcsName =>
+      ref.read(currentCaringContextProvider)?.pcsName ?? 'la persona que acompañas';
+
+  String get _caregiverName =>
+      ref.read(currentCaringContextProvider)?.caregiverName ?? 'Cuidador';
 
   @override
   Widget build(BuildContext context) {
@@ -175,11 +178,11 @@ class _CaringComposeScreenState extends ConsumerState<CaringComposeScreen> {
                               context.goBack(AppRoute.caregiverConnections),
                         ),
                         const SizedBox(width: 12),
-                        const Flexible(
+                        Flexible(
                           child: ResourceChip(
                             label: 'Para $_pcsName',
                             palette: _palette,
-                            leading: HomeAvatar(index: 0, size: 28),
+                            leading: const HomeAvatar(index: 0, size: 28),
                           ),
                         ),
                       ],
@@ -331,7 +334,7 @@ class _CaringComposeScreenState extends ConsumerState<CaringComposeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'De ${DemoCaregiver.name} para $_pcsName',
+                    'De $_caregiverName para $_pcsName',
                     style: (textTheme.bodySmall ?? const TextStyle())
                         .copyWith(color: ContigoColors.inkMuted),
                   ),
@@ -378,7 +381,7 @@ class _CaringComposeScreenState extends ConsumerState<CaringComposeScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'De ${DemoCaregiver.name} para $_pcsName · Envío simulado',
+                    'De $_caregiverName para $_pcsName · Envío simulado',
                     style: (textTheme.bodySmall ?? const TextStyle())
                         .copyWith(color: ContigoColors.inkMuted),
                   ),
@@ -906,7 +909,7 @@ class _CaringComposeScreenState extends ConsumerState<CaringComposeScreen> {
     final text = _reviewedText.trim();
     if (text.isEmpty) return;
     final ok = await ref.read(caringSendControllerProvider).simulateSend(
-          DemoCaregiver.id,
+          context.caregiverId,
           text,
           expectedAssociationId: context.associationId,
         );

@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 
 import 'care_association.dart';
 import 'network_person.dart';
+import 'journey_demo.dart';
 import 'onboarding_status.dart';
 
 /// Estado del recorrido del PCS.
@@ -11,6 +12,8 @@ import 'onboarding_status.dart';
 /// las asociaciones de cuidado y el estado del onboarding.
 class JourneyState extends Equatable {
   const JourneyState({
+    this.pcsId = currentPcsId,
+    this.pcsName = demoPcsName,
     required this.mapStarted,
     required this.mapGenerated,
     required this.people,
@@ -24,6 +27,10 @@ class JourneyState extends Equatable {
 
   /// `true` si el usuario comenzó a construir el mapa de red.
   final bool mapStarted;
+
+  /// Titular del recorrido, determinado por el repositorio de la cuenta.
+  final String pcsId;
+  final String? pcsName;
 
   /// `true` si el mapa de red ya fue generado.
   final bool mapGenerated;
@@ -54,6 +61,9 @@ class JourneyState extends Equatable {
   /// Nota: `selectedPersonId` no puede borrarse (volverse `null`) con
   /// `copyWith`; omitir el parámetro conserva el valor actual.
   JourneyState copyWith({
+    String? pcsId,
+    String? pcsName,
+    bool clearPcsName = false,
     bool? mapStarted,
     bool? mapGenerated,
     List<NetworkPerson>? people,
@@ -65,6 +75,8 @@ class JourneyState extends Equatable {
     bool? dailyCheckInPending,
   }) {
     return JourneyState(
+      pcsId: pcsId ?? this.pcsId,
+      pcsName: clearPcsName ? null : pcsName ?? this.pcsName,
       mapStarted: mapStarted ?? this.mapStarted,
       mapGenerated: mapGenerated ?? this.mapGenerated,
       people: people ?? this.people,
@@ -80,6 +92,8 @@ class JourneyState extends Equatable {
 
   @override
   List<Object?> get props => [
+    pcsId,
+    pcsName,
     mapStarted,
     mapGenerated,
     people,

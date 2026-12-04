@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../app/di.dart';
 import '../../domain/caring_messages/caring_messages.dart';
+import '../../domain/auth/user_role.dart';
 import '../../domain/journey/caregiver.dart';
 import '../authorization/gating.dart';
 
@@ -17,10 +18,12 @@ final currentCaringContextProvider =
   // Observa el recorrido en vivo para reaccionar a revocaciones; además, para
   // resolver el contexto incluso antes de que el `Stream` emita (p. ej. al
   // editar un borrador recién abierto), cae al valor síncrono del repositorio.
-  final live = ref.watch(gatingJourneyProvider).value;
+  final caregiver = ref.watch(currentCaregiverIdProvider);
+  if (caregiver == null) return null;
+  final live = ref.watch(gatingJourneyProvider).unwrapPrevious().value;
   final journey = live ?? ref.watch(journeyRepositoryProvider).currentOrNull;
   if (journey == null) return null;
-  return caregiverContext(journey, demoCaregiverId);
+  return caregiverContext(journey, caregiver);
 });
 
 /// Borradores de mensaje de cuidado **aislados por vínculo** (sesión).
@@ -33,7 +36,10 @@ final currentCaringContextProvider =
 /// su borrador deja de ser accesible desde la pantalla (queda aislado).
 class CaringDraftController extends Notifier<Map<String, CaringMessageDraft>> {
   @override
-  Map<String, CaringMessageDraft> build() => const {};
+  Map<String, CaringMessageDraft> build() {
+    ref.watch(participantAccountProvider);
+    return const {};
+  }
 
   /// Clave del vínculo vigente: el `caringDraftKey` del **contexto completo**
   /// (cuidador, PCS, persona, asociación), o `null` si no hay vínculo válido.
@@ -104,7 +110,10 @@ final _caringSendSequenceProvider =
 
 class _CaringSendSequence extends Notifier<int> {
   @override
-  int build() => 0;
+  int build() {
+    ref.watch(participantAccountProvider);
+    return 0;
+  }
   int next() {
     state = state + 1;
     return state;
@@ -131,7 +140,17 @@ class CaringSendController {
   }) async {
     // Lee el recorrido autoritativo del repositorio (no el valor cacheado del
     // stream de gating, que puede no haber emitido aún).
-    final journey = await _ref.read(journeyRepositoryProvider).loadJourney();
+    if (!_ref.read(demoModeProvider) ||
+        _ref.read(currentCaregiverIdProvider) != caregiverId) {
+      return false;
+    }
+    final journeyRepository = _ref.read(journeyRepositoryProvider);
+    final journey = await journeyRepository.loadJourney();
+    if (!_ref.mounted ||
+        _ref.read(journeyRepositoryProvider) != journeyRepository ||
+        _ref.read(currentCaregiverIdProvider) != caregiverId) {
+      return false;
+    }
     final context = caregiverContext(journey, caregiverId);
     if (context == null) return false;
     if (expectedAssociationId != null &&
@@ -157,21 +176,22 @@ final caringSendControllerProvider = Provider<CaringSendController>(
 /// (`visibleCaringMessages`). La bandeja se abre sin exigir asociación activa,
 /// pero un mensaje cuyo vínculo se revocó deja de mostrarse (Requirement 8.6).
 final visibleCaringMessagesProvider =
-    StreamProvider.autoDispose<List<SimulatedCaringMessage>>((ref) async* {
+    StreamProvider.autoDispose<List<SimulatedCaringMessage>>((ref) {
   final repo = ref.watch(caringMessageRepositoryProvider);
-  await for (final messages in repo.watchMessages()) {
-    final journey = ref.watch(gatingJourneyProvider).value;
-    if (journey == null) {
-      yield const [];
-    } else {
-      yield visibleCaringMessages(journey, messages);
-    }
+  final participant = ref.watch(participantAccountProvider);
+  final demo = ref.watch(demoModeProvider);
+  final journey = ref.watch(gatingJourneyProvider).unwrapPrevious().value;
+  if (journey == null || (!demo && participant?.role != UserRole.pcs)) {
+    return Stream.value(const []);
   }
+  return repo.watchMessages().map(
+    (messages) => visibleCaringMessages(journey, messages, pcsId: participant?.uid),
+  );
 });
 /// Número de mensajes de cuidado visibles para el PCS (para el contador
 /// «Ver mensajes de cuidado (n)» del hub de conexión).
 final visibleCaringMessagesCountProvider = Provider.autoDispose<int>(
-  (ref) => ref.watch(visibleCaringMessagesProvider).value?.length ?? 0,
+  (ref) => ref.watch(visibleCaringMessagesProvider).unwrapPrevious().value?.length ?? 0,
 );
 
 /// Vínculos (clave completa `caringDraftKey`) cuya guía de mensajes de cuidado
@@ -179,7 +199,10 @@ final visibleCaringMessagesCountProvider = Provider.autoDispose<int>(
 /// Vive solo en memoria; otra asociación no hereda la lectura.
 class CaringGuidesReviewedController extends Notifier<Set<String>> {
   @override
-  Set<String> build() => const <String>{};
+  Set<String> build() {
+    ref.watch(participantAccountProvider);
+    return const <String>{};
+  }
 
   void markReviewed(String key) {
     if (state.contains(key)) return;

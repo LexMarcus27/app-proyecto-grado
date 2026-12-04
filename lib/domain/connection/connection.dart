@@ -1,7 +1,6 @@
 import 'package:equatable/equatable.dart';
 
 import '../journey/journey_authorization.dart';
-import '../journey/journey_demo.dart';
 import '../journey/journey_state.dart';
 
 /// Dominio de conexión ("Tejiendo vínculos"), portado verbatim del prototipo
@@ -127,7 +126,7 @@ ConnectionLaunch? connectionLaunch(
   JourneyState state,
   String personId,
   ConnectionAction action, {
-  String pcsId = currentPcsId,
+  String? pcsId,
 }) {
   if (!canStrengthenRelationship(state, personId, pcsId: pcsId)) return null;
   return ConnectionLaunch(personId: personId, action: action);

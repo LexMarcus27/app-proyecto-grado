@@ -105,7 +105,8 @@ NetworkPerson? pcsConnectionPartner(JourneyState journey) {
 /// con la misma persona empieza con su propio estado y revocar/reactivar la
 /// misma asociación conserva el suyo. Devuelve ``null`` sin vínculo activo.
 String? pcsLinkKey(JourneyState journey, String personId,
-    {String pcsId = currentPcsId}) {
+    {String? pcsId}) {
+  final owner = pcsId ?? journey.pcsId;
   if (!canStrengthenRelationship(journey, personId, pcsId: pcsId)) return null;
   String? caregiverId;
   for (final p in journey.people) {
@@ -117,9 +118,9 @@ String? pcsLinkKey(JourneyState journey, String personId,
   for (final a in journey.associations) {
     if (a.active &&
         a.personId == personId &&
-        a.pcsId == pcsId &&
+        a.pcsId == owner &&
         a.caregiverId == caregiverId) {
-      return '$pcsId|$personId|${a.id}';
+      return '$owner|$personId|${a.id}';
     }
   }
   return null;
@@ -132,7 +133,10 @@ String? pcsLinkKey(JourneyState journey, String personId,
 class PcsConnectionQuestionsController
     extends Notifier<Map<String, PcsConnectionQuestionsState>> {
   @override
-  Map<String, PcsConnectionQuestionsState> build() => const {};
+  Map<String, PcsConnectionQuestionsState> build() {
+    ref.watch(participantAccountProvider);
+    return const {};
+  }
 
   PcsConnectionQuestionsState stateForKey(String? key) {
     if (key == null) return const PcsConnectionQuestionsState();

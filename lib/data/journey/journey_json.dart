@@ -11,6 +11,7 @@ library;
 import '../../domain/journey/care_association.dart';
 import '../../domain/journey/invitation_status.dart';
 import '../../domain/journey/journey_state.dart';
+import '../../domain/journey/journey_demo.dart';
 import '../../domain/journey/network_person.dart';
 import '../../domain/journey/onboarding_status.dart';
 import '../../domain/journey/person_status.dart';
@@ -91,6 +92,8 @@ class JourneyJson {
       'selectedPersonId': s.selectedPersonId,
       'associations': [for (final a in s.associations) associationToJson(a)],
       'onboardingStatus': s.onboardingStatus.wireValue,
+      'pcsId': s.pcsId,
+      'pcsName': s.pcsName,
       'onboardingWelcomeShown': s.onboardingWelcomeShown,
       'activityInProgress': s.activityInProgress,
       'dailyCheckInPending': s.dailyCheckInPending,
@@ -99,6 +102,8 @@ class JourneyJson {
 
   static JourneyState journeyFromJson(Map<String, dynamic> json) {
     return JourneyState(
+      pcsId: (json['pcsId'] as String?) ?? currentPcsId,
+      pcsName: json.containsKey('pcsName') ? json['pcsName'] as String? : demoPcsName,
       mapStarted: _bool(json, 'mapStarted'),
       mapGenerated: _bool(json, 'mapGenerated'),
       people: _list(json['people'], personFromJson, 'people'),

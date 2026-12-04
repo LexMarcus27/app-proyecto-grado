@@ -517,7 +517,7 @@ class _ConnectionPersonSelectorState
 
   Future<void> _open(NetworkPerson person, ConnectionAction action) async {
     // Reevalúa la autorización exacta en el lanzamiento (incluida revocación).
-    final journey = ref.read(gatingJourneyProvider).value ?? widget.journey;
+    final journey = ref.read(gatingJourneyProvider).unwrapPrevious().value ?? widget.journey;
     final launch = connectionLaunch(journey, person.id, action);
     if (launch == null) return;
     await selectConnectionPerson(ref, person.id);
