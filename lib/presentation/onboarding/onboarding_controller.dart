@@ -51,5 +51,5 @@ class OnboardingController {
 
 /// Provider del controlador del onboarding.
 final onboardingControllerProvider = Provider.autoDispose<OnboardingController>(
-  (ref) => OnboardingController(ref.read(journeyRepositoryProvider)),
+  (ref) => OnboardingController(ref.watch(journeyRepositoryProvider)),
 );

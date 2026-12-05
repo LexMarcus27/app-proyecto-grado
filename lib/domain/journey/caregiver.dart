@@ -106,8 +106,8 @@ class CaregiverContext extends Equatable {
 ///
 /// Portado verbatim del prototipo (`src/caregiver.ts`, `caregiverContext`).
 /// La persona debe satisfacer [canStrengthenRelationship] y debe existir una
-/// asociación activa con [currentPcsId] que coincida en la tupla
-/// (`personId`, `caregiverId`, `pcsId`). El nombre del PCS es `Sofía`.
+/// asociación activa con el titular del recorrido que coincida en la tupla
+/// (`personId`, `caregiverId`, `pcsId`).
 CaregiverContext? caregiverContext(JourneyState state, String caregiverId) {
   NetworkPerson? person;
   for (final candidate in state.people) {
@@ -124,7 +124,7 @@ CaregiverContext? caregiverContext(JourneyState state, String caregiverId) {
     if (candidate.active &&
         candidate.personId == person.id &&
         candidate.caregiverId == caregiverId &&
-        candidate.pcsId == currentPcsId) {
+        candidate.pcsId == state.pcsId) {
       association = candidate;
       break;
     }
@@ -136,7 +136,7 @@ CaregiverContext? caregiverContext(JourneyState state, String caregiverId) {
     caregiverName: person.name,
     personId: person.id,
     pcsId: association.pcsId,
-    pcsName: 'Sofía',
+    pcsName: state.pcsName ?? 'la persona que acompañas',
     associationId: association.id,
   );
 }

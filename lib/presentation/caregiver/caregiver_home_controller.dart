@@ -22,9 +22,13 @@ const List<CaregiverProfile> caregiverDemoProfiles = [
 /// `CaregiverContext` vigente del cuidador de demostración, derivado del
 /// recorrido en vivo. `null` si no hay vínculo activo (gating, Requirement 8.2).
 final caregiverContextProvider = Provider.autoDispose<AsyncValue<CaregiverContext?>>(
-  (ref) => ref
-      .watch(gatingJourneyProvider)
-      .whenData((journey) => caregiverContext(journey, DemoCaregiver.id)),
+  (ref) {
+    final caregiverId = ref.watch(currentCaregiverIdProvider);
+    if (caregiverId == null) return const AsyncData(null);
+    return ref.watch(gatingJourneyProvider).unwrapPrevious().whenData(
+      (journey) => caregiverContext(journey, caregiverId),
+    );
+  },
 );
 
 /// Controlador de los estados demo del vínculo del cuidador (tarea 3.5).
@@ -34,12 +38,14 @@ final caregiverContextProvider = Provider.autoDispose<AsyncValue<CaregiverContex
 /// modo que el gating del home del cuidador reaccione. Captura la instancia del
 /// repositorio para que la operación sobreviva a la navegación.
 class CaregiverDemoController {
-  CaregiverDemoController(this._repository);
+  CaregiverDemoController(this._repository, {required this.enabled});
 
   final JourneyRepository _repository;
+  final bool enabled;
 
   /// Simula el vínculo con el [mode] indicado y persiste el recorrido.
   Future<void> simulate(CaregiverDemoMode mode) async {
+    if (!enabled) return;
     final current = await _repository.loadJourney();
     await _repository.save(simulateCaregiverLink(current, mode));
   }
@@ -48,5 +54,7 @@ class CaregiverDemoController {
 /// Provider del controlador de estados demo del cuidador.
 final caregiverDemoControllerProvider =
     Provider.autoDispose<CaregiverDemoController>(
-  (ref) => CaregiverDemoController(ref.read(journeyRepositoryProvider)),
+  (ref) => CaregiverDemoController(
+    ref.watch(journeyRepositoryProvider), enabled: ref.watch(demoModeProvider),
+  ),
 );

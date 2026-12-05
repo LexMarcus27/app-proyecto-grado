@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -37,7 +38,7 @@ class PcsHomeScreen extends ConsumerWidget {
       backgroundColor: ContigoColors.canvasLight,
       floatingActionButton: SupportButton.pcs(context),
       bottomNavigationBar: PcsBottomNav(
-        onProfile: () => _showProfileSheet(context),
+        onProfile: () => _showProfileSheet(context, ref),
       ),
       body: SafeArea(
         bottom: false,
@@ -50,7 +51,9 @@ class PcsHomeScreen extends ConsumerWidget {
     );
   }
 
-  void _showProfileSheet(BuildContext context) {
+  void _showProfileSheet(BuildContext context, WidgetRef ref) {
+    final demo = ref.read(demoModeProvider);
+    final signOut = ref.read(signOutProvider);
     showModalBottomSheet<void>(
       context: context,
       showDragHandle: true,
@@ -83,6 +86,11 @@ class PcsHomeScreen extends ConsumerWidget {
               },
             ),
             const SizedBox(height: 9),
+            if (!demo)
+              ContigoButton(
+                label: 'Cerrar sesión',
+                onPressed: signOut,
+              ),
             ContigoButton(
               label: 'Cerrar',
               variant: ContigoButtonVariant.secondary,
@@ -109,7 +117,7 @@ class _HomeBody extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final showWelcome = shouldShowOnboardingWelcome(journey);
     final notifications = ref.watch(notificationsControllerProvider);
-    final live = ref.watch(gatingJourneyProvider).value ?? journey;
+    final live = ref.watch(gatingJourneyProvider).unwrapPrevious().value ?? journey;
     final visible = notifications.visible;
     final banner = visible != null && isNotificationAvailable(live, visible)
         ? visible
@@ -147,7 +155,10 @@ class _HomeBody extends ConsumerWidget {
         ],
         const SizedBox(height: 12),
         // Tarjeta de bienvenida con el registro del día (propuesta A).
-        _HeroCard(onCheckIn: () => context.pushNamed(AppRoute.ema)),
+        _HeroCard(
+          name: ref.watch(currentDisplayNameProvider),
+          onCheckIn: () => context.pushNamed(AppRoute.ema),
+        ),
         const SizedBox(height: 22),
         if (showWelcome) ...[
           _OnboardingPrompt(
@@ -268,7 +279,7 @@ class _HomeBody extends ConsumerWidget {
         ),
         const SizedBox(height: 20),
         // Simulaciones y accesos de desarrollo, plegados.
-        DemoToolsPanel(
+        if (ref.watch(demoModeProvider)) DemoToolsPanel(
           children: [
             ContigoButton(
               label: 'Simular notificación',
@@ -324,7 +335,9 @@ const Color _checkInBlue = Color(0xFF2F72A0);
 /// Tarjeta superior: saludo, «¿Cómo estás hoy?», planta y acceso directo al
 /// registro diario (propuesta A «Papel cálido»).
 class _HeroCard extends StatelessWidget {
-  const _HeroCard({required this.onCheckIn});
+  const _HeroCard({required this.onCheckIn, required this.name});
+
+  final String? name;
 
   final VoidCallback onCheckIn;
 
@@ -354,11 +367,11 @@ class _HeroCard extends StatelessWidget {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Padding(
-                padding: EdgeInsets.only(right: 70),
+              Padding(
+                padding: const EdgeInsets.only(right: 70),
                 child: Text(
-                  '¡Hola, Sofía! Qué bueno verte.',
-                  style: TextStyle(
+                  name == null ? '¡Hola! Qué bueno verte.' : '¡Hola, $name! Qué bueno verte.',
+                  style: const TextStyle(
                     fontSize: 15,
                     height: 21 / 15,
                     color: Color(0xFF555158),

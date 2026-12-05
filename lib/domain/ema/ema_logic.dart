@@ -98,11 +98,11 @@ EmaReference? emaReferenceForPerson(JourneyState state, String personId) {
     (item) =>
         item.personId == personId &&
         item.caregiverId == person.caregiverId &&
-        item.pcsId == currentPcsId &&
+        item.pcsId == state.pcsId &&
         item.active,
   );
   return EmaReference(
-    pcsId: currentPcsId,
+    pcsId: state.pcsId,
     personId: personId,
     caregiverId: person.caregiverId!,
     associationId: association.id,
@@ -142,18 +142,18 @@ bool isEmaReferenceActive(JourneyState state, EmaReference? reference) {
 /// (devolviendo `null`) un JSON malformado, un PCS distinto al actual o
 /// cualquier identificador vacío o no textual. Nunca arrastra respuestas ni
 /// avance: devuelve únicamente los cuatro identificadores.
-EmaReference? parseEmaReference(String? saved) {
+EmaReference? parseEmaReference(String? saved, {String pcsId = currentPcsId}) {
   try {
     final value = jsonDecode(saved ?? 'null');
     if (value is! Map) return null;
     final record = value;
-    if (record['pcsId'] != currentPcsId) return null;
+    if (record['pcsId'] != pcsId) return null;
     for (final key in const ['personId', 'caregiverId', 'associationId']) {
       final field = record[key];
       if (field is! String || field.isEmpty) return null;
     }
     return EmaReference(
-      pcsId: currentPcsId,
+      pcsId: pcsId,
       personId: record['personId'] as String,
       caregiverId: record['caregiverId'] as String,
       associationId: record['associationId'] as String,

@@ -72,6 +72,7 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
     try {
       final session = await ref.read(authServiceProvider).activate(code);
       if (!mounted) return;
+      if (session.userId.trim().isEmpty) throw const ActivationException();
       // Éxito: establece la sesión; las guardas del router enrutan por rol.
       ref.read(sessionControllerProvider.notifier).setSession(session);
     } on ActivationException catch (e) {
@@ -80,12 +81,19 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
         _error = e.message;
         _loading = false;
       });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _error = activationInvalidCodeMessage;
+        _loading = false;
+      });
     }
   }
 
   @override
   Widget build(BuildContext context) {
     final code = _codeController.text;
+    final demo = ref.watch(demoModeProvider);
     return Scaffold(
       backgroundColor: ContigoColors.canvas,
       body: SafeArea(
@@ -250,7 +258,7 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
                     'brindarte el acompañamiento autorizado.',
               ),
               const SizedBox(height: 26),
-              DemoToolsPanel(
+              if (demo) DemoToolsPanel(
                 children: [
                   const Text(
                     'Códigos de demo: cualquier código → PCS. Código que '
@@ -281,7 +289,7 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
               ),
               const SizedBox(height: 16),
               // Aviso de simulación de la activación (Capa_Simulada).
-              Semantics(
+              if (demo) Semantics(
                 container: true,
                 label: 'Indicador de simulación',
                 child: Text(

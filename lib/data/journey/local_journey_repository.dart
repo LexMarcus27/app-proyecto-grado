@@ -30,7 +30,10 @@ class LocalJourneyRepository implements JourneyRepository {
     this._prefs, {
     this.storageKey = defaultStorageKey,
     JourneyState? seed,
-  }) : _seed = seed ?? emptyJourney;
+    JourneyState? initial,
+    this.pcsOwner,
+  }) : _seed = seed ?? emptyJourney,
+       _initial = initial ?? emptyJourney;
 
   /// Clave estable de almacenamiento del `JourneyState`.
   static const String defaultStorageKey = 'contigo.journey';
@@ -38,10 +41,12 @@ class LocalJourneyRepository implements JourneyRepository {
   final SharedPreferences _prefs;
 
   /// Clave bajo la cual se persiste el `JourneyState` serializado.
-  final String storageKey;
+  final String? storageKey;
+  final String? pcsOwner;
 
   /// Estado semilla usado por [resetDemo]. Por defecto `emptyJourney`.
   final JourneyState _seed;
+  final JourneyState _initial;
 
   final StreamController<JourneyState> _controller =
       StreamController<JourneyState>.broadcast();
@@ -62,12 +67,10 @@ class LocalJourneyRepository implements JourneyRepository {
 
   @override
   Future<JourneyState> loadJourney() async {
-    final raw = _prefs.getString(storageKey);
-    if (raw == null) {
-      _current = emptyJourney;
-      return emptyJourney;
-    }
-    final journey = _decode(raw);
+    final key = storageKey;
+    if (key == null) return _current ??= _owned(_initial);
+    final raw = _prefs.getString(key);
+    final journey = _owned(raw == null ? _initial : _decode(raw));
     _current = journey;
     return journey;
   }
@@ -116,12 +119,23 @@ class LocalJourneyRepository implements JourneyRepository {
   }
 
   Future<void> _persist(JourneyState journey) async {
-    final encoded = jsonEncode(JourneyJson.journeyToJson(journey));
-    await _prefs.setString(storageKey, encoded);
+    final owner = pcsOwner;
+    if (_controller.isClosed || (owner != null && journey.pcsId != owner)) return;
+    final key = storageKey;
+    if (key != null) {
+      final encoded = jsonEncode(JourneyJson.journeyToJson(journey));
+      await _prefs.setString(key, encoded);
+    }
     _current = journey;
     if (!_controller.isClosed) {
       _controller.add(journey);
     }
+  }
+
+  JourneyState _owned(JourneyState journey) {
+    final owner = pcsOwner;
+    if (owner == null || journey.pcsId == owner) return journey;
+    return _initial.copyWith(pcsId: owner, clearPcsName: true);
   }
 
   /// Decodifica el JSON persistido y lo degrada de forma controlada: ante datos
@@ -136,9 +150,11 @@ class LocalJourneyRepository implements JourneyRepository {
       }
       return JourneyJson.journeyFromJson(decoded);
     } on JourneyStorageException {
-      return emptyJourney;
+      return _initial;
     } on FormatException {
-      return emptyJourney;
+      return _initial;
+    } on TypeError {
+      return _initial;
     }
   }
 }

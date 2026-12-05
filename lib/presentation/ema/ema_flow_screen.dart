@@ -7,6 +7,7 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../domain/ema/ema.dart';
 import '../../domain/journey/journey.dart';
+import '../../domain/repositories/repositories.dart';
 import '../../domain/connection/connection.dart';
 import '../connection/connection_selection.dart';
 import '../network/network_map_screen.dart';
@@ -109,10 +110,19 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
 
   /// Evita que [_reconcile] se re-entre mientras ya está corriendo.
   bool _reconciling = false;
+  late final JourneyRepository _journeyRepository;
+  late final EmaDraftStore _draftStore;
+  late final EmaReferenceStore _referenceStore;
+
+  bool get _activeScreen =>
+      mounted && identical(ref.read(emaDraftStoreProvider), _draftStore);
 
   @override
   void initState() {
     super.initState();
+    _journeyRepository = ref.read(journeyRepositoryProvider);
+    _draftStore = ref.read(emaDraftStoreProvider);
+    _referenceStore = ref.read(emaReferenceStoreProvider);
     // Observa el ciclo de vida para reevaluar el día al reanudar (E2-01).
     WidgetsBinding.instance.addObserver(this);
     // La preparación necesita el `JourneyState`; se lanza tras el primer frame,
@@ -143,7 +153,7 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
 
     final JourneyState journey;
     try {
-      journey = await ref.read(journeyRepositoryProvider).loadJourney();
+      journey = await _journeyRepository.loadJourney();
     } catch (_) {
       if (!mounted) return;
       setState(() {
@@ -153,10 +163,9 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
       return;
     }
 
-    final savedReference = await ref
-        .read(emaReferenceStoreProvider)
-        .loadReference();
-    final draftStore = ref.read(emaDraftStoreProvider);
+    if (!_activeScreen) return;
+    final savedReference = await _referenceStore.loadReference();
+    final draftStore = _draftStore;
 
     // Borrador de hoy: reinicio por cambio de día con la referencia guardada,
     // o uno nuevo si no hay ninguno en sesión.
@@ -263,10 +272,8 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
     if (current == null || _reconciling || _reviewingStale) return;
     _reconciling = true;
     try {
-      final savedReference = await ref
-          .read(emaReferenceStoreProvider)
-          .loadReference();
-      if (!mounted) return;
+      final savedReference = await _referenceStore.loadReference();
+      if (!_activeScreen) return;
 
       var next = current;
 
@@ -356,8 +363,9 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
 
   /// Persiste [next] en la sesión y refresca el estado del cuestionario.
   Future<void> _update(EmaDraft next) async {
-    await ref.read(emaDraftStoreProvider).saveDraft(next);
-    if (!mounted) return;
+    if (!_activeScreen) return;
+    await _draftStore.saveDraft(next);
+    if (!_activeScreen) return;
     setState(() => _draft = next);
   }
 
@@ -413,7 +421,7 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
     final today = emaDayKey();
     // Se re-lee el borrador de la sesión (fuente de verdad): al reanudar, el
     // borrador pudo cambiar de día mientras la app estaba en segundo plano.
-    final stored = await ref.read(emaDraftStoreProvider).loadTodayDraft();
+    final stored = await _draftStore.loadTodayDraft();
     if (!mounted) return;
     final current = stored ?? _draft!;
     if (current.day == today) {
@@ -430,7 +438,7 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
     _announceNewDay();
 
     // Re-aplica el gating del nuevo día (p. ej. referencia inactiva → revisión).
-    final journey = ref.read(networkJourneyProvider).value;
+    final journey = ref.read(networkJourneyProvider).unwrapPrevious().value;
     if (journey != null) await _reconcile(journey);
   }
 
@@ -488,7 +496,7 @@ class _EmaFlowScreenState extends ConsumerState<EmaFlowScreen>
     // Reacciona a un cambio en la referencia guardada (p. ej. al confirmar otra
     // persona en el mapa y volver): re-lee y aplica el cambio al borrador.
     ref.listen<AsyncValue<EmaReference?>>(savedEmaReferenceProvider, (_, next) {
-      final journey = ref.read(networkJourneyProvider).value;
+      final journey = ref.read(networkJourneyProvider).unwrapPrevious().value;
       if (journey != null) _reconcile(journey);
     });
 
@@ -1115,9 +1123,11 @@ class _ResultView extends ConsumerWidget {
     final omitted = draft.relationshipOmission == 'no-active-link';
     final referenceName = _referenceName(draft, journey);
     final people = validCaregivers(journey);
+    final name = ref.watch(currentDisplayNameProvider);
+    final address = name == null ? '' : ', $name';
     final greeting = draft.completed
-        ? 'Gracias por contarme, Sofía.'
-        : 'Puedes acercarte a tu tejido, Sofía.';
+        ? 'Gracias por contarme$address.'
+        : 'Puedes acercarte a tu tejido$address.';
 
     return ColoredBox(
       color: PcsColors.canvas,

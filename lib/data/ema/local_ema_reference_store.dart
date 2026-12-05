@@ -7,6 +7,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../domain/ema/ema_logic.dart';
 import '../../domain/ema/ema_reference.dart';
+import '../../domain/journey/journey_demo.dart';
 import '../../domain/repositories/repositories.dart';
 
 /// [EmaReferenceStore] respaldado por `shared_preferences`.
@@ -21,7 +22,11 @@ import '../../domain/repositories/repositories.dart';
 /// malformado, de otro PCS o con identificadores vacíos se degrada a `null` en
 /// lugar de propagar un error o reconstruir una referencia inválida.
 class LocalEmaReferenceStore implements EmaReferenceStore {
-  LocalEmaReferenceStore(this._prefs, {this.storageKey = defaultStorageKey});
+  LocalEmaReferenceStore(
+    this._prefs, {
+    this.storageKey = defaultStorageKey,
+    this.pcsId = currentPcsId,
+  });
 
   /// Clave estable de almacenamiento de la `Referencia_EMA`.
   static const String defaultStorageKey = 'contigo.ema_reference';
@@ -29,18 +34,23 @@ class LocalEmaReferenceStore implements EmaReferenceStore {
   final SharedPreferences _prefs;
 
   /// Clave bajo la cual se persiste la referencia serializada.
-  final String storageKey;
+  final String? storageKey;
+  final String pcsId;
 
   @override
   Future<EmaReference?> loadReference() async {
-    final raw = _prefs.getString(storageKey);
+    final key = storageKey;
+    if (key == null) return null;
+    final raw = _prefs.getString(key);
     // `parseEmaReference` acepta `null` y degrada a `null` ante datos
     // malformados, de otro PCS o con identificadores vacíos.
-    return parseEmaReference(raw);
+    return parseEmaReference(raw, pcsId: pcsId);
   }
 
   @override
   Future<void> saveReference(EmaReference reference) async {
+    final key = storageKey;
+    if (key == null || reference.pcsId != pcsId) return;
     // Solo los cuatro identificadores. Nunca respuestas ni `questionIndex`.
     final encoded = jsonEncode(<String, String>{
       'pcsId': reference.pcsId,
@@ -48,11 +58,12 @@ class LocalEmaReferenceStore implements EmaReferenceStore {
       'caregiverId': reference.caregiverId,
       'associationId': reference.associationId,
     });
-    await _prefs.setString(storageKey, encoded);
+    await _prefs.setString(key, encoded);
   }
 
   @override
   Future<void> clear() async {
-    await _prefs.remove(storageKey);
+    final key = storageKey;
+    if (key != null) await _prefs.remove(key);
   }
 }

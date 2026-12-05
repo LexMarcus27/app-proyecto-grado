@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -5,7 +6,6 @@ import 'package:go_router/go_router.dart';
 import '../../app/navigation.dart';
 import '../../app/router.dart';
 import '../../app/theme.dart';
-import '../../domain/journey/journey.dart';
 import '../widgets/widgets.dart';
 import 'caregiver_home_controller.dart';
 import 'caregiver_home_screen.dart';
@@ -150,7 +150,7 @@ class CaregiverLearningScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final careContext = ref.watch(caregiverContextProvider).value;
+    final careContext = ref.watch(caregiverContextProvider).unwrapPrevious().value;
     final pcsName = careContext?.pcsName;
     return CaregiverScaffold(
       active: CaregiverTab.aprender,
@@ -235,7 +235,7 @@ class CaregiverConnectionsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final careContext = ref.watch(caregiverContextProvider).value;
+    final careContext = ref.watch(caregiverContextProvider).unwrapPrevious().value;
     final linked = careContext != null;
     return CaregiverScaffold(
       active: CaregiverTab.vinculos,
@@ -308,7 +308,7 @@ class CaregiverProfileScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final careContext = ref.watch(caregiverContextProvider).value;
+    final careContext = ref.watch(caregiverContextProvider).unwrapPrevious().value;
     final pcsName = careContext?.pcsName;
     return CaregiverScaffold(
       active: CaregiverTab.perfil,
@@ -317,9 +317,9 @@ class CaregiverProfileScreen extends ConsumerWidget {
         padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
         children: [
           const _CaregiverPageHeader(title: 'Perfil'),
-          const Text(
-            DemoCaregiver.name,
-            style: TextStyle(
+          Text(
+            ref.watch(currentDisplayNameProvider) ?? 'Cuidador',
+            style: const TextStyle(
               fontSize: 16,
               height: 24 / 16,
               fontWeight: FontWeight.w700,
@@ -331,13 +331,15 @@ class CaregiverProfileScreen extends ConsumerWidget {
             style: const TextStyle(fontSize: 16, height: 24 / 16),
           ),
           const SizedBox(height: 12),
-          const Text(
+          if (ref.watch(demoModeProvider)) const Text(
             'Este prototipo utiliza una cuenta ficticia para revisar el '
             'recorrido del cuidador.',
             style: caregiverNoteStyle,
           ),
           const SizedBox(height: 20),
           const CaregiverDemoPanel(),
+          if (!ref.watch(demoModeProvider))
+            ContigoButton(label: 'Cerrar sesión', onPressed: ref.read(signOutProvider)),
         ],
       ),
     );

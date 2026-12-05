@@ -63,7 +63,7 @@ class EmaStaleReferenceScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final journeyAsync = ref.watch(networkJourneyProvider);
-    final savedReference = ref.watch(savedEmaReferenceProvider).value;
+    final savedReference = ref.watch(savedEmaReferenceProvider).unwrapPrevious().value;
 
     return Scaffold(
       backgroundColor: ContigoColors.canvas,

@@ -1,6 +1,5 @@
 import '../../content/caring_messages_content.dart';
 import '../journey/caregiver.dart';
-import '../journey/journey_demo.dart';
 import '../journey/journey_state.dart';
 import 'caring_message.dart';
 
@@ -76,13 +75,13 @@ SimulatedCaringMessage? createSimulatedCaringMessage(
 List<SimulatedCaringMessage> visibleCaringMessages(
   JourneyState state,
   List<SimulatedCaringMessage> messages, {
-  String pcsId = currentPcsId,
+  String? pcsId,
 }) {
   return messages.where((message) {
     final context = caregiverContext(state, message.caregiverId);
     return message.delivery == 'simulated' &&
         context != null &&
-        message.pcsId == pcsId &&
+        message.pcsId == (pcsId ?? state.pcsId) &&
         context.pcsId == message.pcsId &&
         context.personId == message.personId &&
         context.associationId == message.associationId;

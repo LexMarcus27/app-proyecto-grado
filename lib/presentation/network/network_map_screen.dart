@@ -61,7 +61,7 @@ class NetworkMapScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final journeyAsync = ref.watch(networkJourneyProvider);
-    final savedReference = ref.watch(savedEmaReferenceProvider).value;
+    final savedReference = ref.watch(savedEmaReferenceProvider).unwrapPrevious().value;
 
     return Scaffold(
       backgroundColor: ContigoColors.canvas,
@@ -308,10 +308,11 @@ class _NetworkBodyState extends ConsumerState<_NetworkBody> {
         hasCurrent: widget.savedReference != null,
       ),
     );
-    if (confirmed != true) return; // cancelar: permanece en el mapa
+    if (!mounted || confirmed != true) return; // cancelar: permanece en el mapa
     final reference = emaReferenceForPerson(journey, person.id);
     if (reference == null) return;
     await ref.read(emaReferenceStoreProvider).saveReference(reference);
+    if (!mounted) return;
     ref.invalidate(savedEmaReferenceProvider);
     // Tras confirmar y guardar, regresa al flujo EMA (comportamiento 2.15).
     if (navigator.canPop()) {
@@ -716,11 +717,11 @@ Future<bool> confirmEmaReference(
       hasCurrent: savedReference != null,
     ),
   );
-  if (confirmed != true) return false;
+  if (!context.mounted || confirmed != true) return false;
   final reference = emaReferenceForPerson(journey, candidate.id);
   if (reference == null) return false;
   await ref.read(emaReferenceStoreProvider).saveReference(reference);
-  ref.invalidate(savedEmaReferenceProvider);
+  if (context.mounted) ref.invalidate(savedEmaReferenceProvider);
   return true;
 }
 
@@ -739,7 +740,7 @@ class _PersonDetailSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    final journey = ref.watch(networkJourneyProvider).value;
+    final journey = ref.watch(networkJourneyProvider).unwrapPrevious().value;
     if (journey == null) return const SizedBox.shrink();
     NetworkPerson? person;
     for (final p in journey.people) {
@@ -911,7 +912,7 @@ class _InvitationsSheet extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
-    final journey = ref.watch(networkJourneyProvider).value;
+    final journey = ref.watch(networkJourneyProvider).unwrapPrevious().value;
     if (journey == null) return const SizedBox.shrink();
 
     // Desplazable: con muchas personas la lista supera la altura de la hoja.
@@ -1015,7 +1016,7 @@ class _InviteConfirmSheetState extends ConsumerState<_InviteConfirmSheet> {
   @override
   Widget build(BuildContext context) {
     final textTheme = Theme.of(context).textTheme;
-    final journey = ref.watch(networkJourneyProvider).value;
+    final journey = ref.watch(networkJourneyProvider).unwrapPrevious().value;
     NetworkPerson? person;
     if (journey != null) {
       for (final p in journey.people) {

@@ -31,6 +31,7 @@ import '../presentation/safety_plan/safety_plan_story_screen.dart';
 import '../presentation/shell/activation_screen.dart';
 import '../presentation/shell/component_gallery_screen.dart';
 import '../presentation/shell/unsupported_role_screen.dart';
+import 'di.dart';
 import 'session_controller.dart';
 
 /// Nombres de ruta de la app (rutas nombradas por pantalla).
@@ -148,349 +149,284 @@ abstract final class AppPath {
   static const networkBuilder = '/mapa-red/construir';
 }
 
-/// Provider del `GoRouter` de la app.
-///
-/// El router observa [sessionControllerProvider] para redirigir según el estado
-/// de sesión y el rol:
-/// - Sin sesión → pantalla de activación.
-/// - Sesión con rol no soportado → pantalla de rol no soportado (Requirement
-///   1.3): se conserva la sesión sin cargar datos de otros roles.
-/// - Sesión con rol soportado → inicio correspondiente al rol, impidiendo el
-///   acceso al inicio del otro rol (Requirement 1.2).
+/// Acceso declarado en la misma entrada que registra cada ruta.
+enum RouteAccess { public, pcs, caregiver, bothRoles, demo, unsupported }
+
+class _AccessRoute extends GoRoute {
+  _AccessRoute({
+    required this.access,
+    required super.name,
+    required super.path,
+    required super.builder,
+  });
+
+  final RouteAccess access;
+}
+
+@visibleForTesting
+RouteAccess? declaredRouteAccess(RouteBase? route) =>
+    route is _AccessRoute ? route.access : null;
+
+List<RouteBase> _appRoutes(bool demoMode) => [
+  _AccessRoute(
+    access: RouteAccess.public,
+    name: AppRoute.activation,
+    path: AppPath.activation,
+    builder: (context, state) => const ActivationScreen(),
+  ),
+  if (demoMode)
+    _AccessRoute(
+      access: RouteAccess.demo,
+      name: AppRoute.componentGallery,
+      path: AppPath.componentGallery,
+      builder: (context, state) => const ComponentGalleryScreen(),
+    ),
+  if (demoMode)
+    _AccessRoute(
+      access: RouteAccess.demo,
+      name: AppRoute.demoControls,
+      path: AppPath.demoControls,
+      builder: (context, state) => const DemoScenarioControlsScreen(),
+    ),
+  _AccessRoute(
+    access: RouteAccess.unsupported,
+    name: AppRoute.unsupportedRole,
+    path: AppPath.unsupportedRole,
+    builder: (context, state) => const UnsupportedRoleScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.pcsHome,
+    path: AppPath.pcsHome,
+    builder: (context, state) => const PcsHomeScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverHome,
+    path: AppPath.caregiverHome,
+    builder: (context, state) => const CaregiverHomeScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.networkBuilder,
+    path: AppPath.networkBuilder,
+    builder: (context, state) =>
+        NetworkBuilderScreen(editPersonId: state.uri.queryParameters['edit']),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.networkMap,
+    path: AppPath.networkMap,
+    builder: (context, state) => const NetworkMapScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.ema,
+    path: AppPath.ema,
+    builder: (context, state) => const EmaFlowScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.emaReference,
+    path: AppPath.emaReference,
+    builder: (context, state) => const EmaReferenceSelectionScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.emaStaleReference,
+    path: AppPath.emaStaleReference,
+    builder: (context, state) => const EmaStaleReferenceScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.safetyPlanStory,
+    path: AppPath.safetyPlanStory,
+    builder: (context, state) => const SafetyPlanStoryScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.safetyPlanEditor,
+    path: AppPath.safetyPlanEditor,
+    builder: (context, state) => const SafetyPlanEditorScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.pcsOnboarding,
+    path: AppPath.pcsOnboarding,
+    builder: (context, state) => const PcsOnboardingScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.connectionHub,
+    path: AppPath.connectionHub,
+    builder: (context, state) => ConnectionHubScreen(
+      initialStep: connectionStepFromQuery(state.uri.queryParameters['s']),
+    ),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.notifications,
+    path: AppPath.notifications,
+    builder: (context, state) => const NotificationsScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.crisisMode,
+    path: AppPath.crisisMode,
+    builder: (context, state) => const CrisisModeScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.helpHub,
+    path: AppPath.helpHub,
+    builder: (context, state) => const HelpHubScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.connectionPerson,
+    path: AppPath.connectionPerson,
+    builder: (context, state) => ConnectionPersonScreen(
+      personId: state.uri.queryParameters['p'],
+      initialAction: connectionActionFromQuery(state.uri.queryParameters['a']),
+    ),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverLearning,
+    path: AppPath.caregiverLearning,
+    builder: (context, state) => const CaregiverLearningScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverConnections,
+    path: AppPath.caregiverConnections,
+    builder: (context, state) => const CaregiverConnectionsScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverProfile,
+    path: AppPath.caregiverProfile,
+    builder: (context, state) => const CaregiverProfileScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.breathing,
+    path: AppPath.breathing,
+    builder: (context, state) => const BreathingScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.caringInbox,
+    path: AppPath.caringInbox,
+    builder: (context, state) => const CaringInboxScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caringCompose,
+    path: AppPath.caringCompose,
+    builder: (context, state) => const CaringComposeScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.pcsConnectionQuestions,
+    path: AppPath.pcsConnectionQuestions,
+    builder: (context, state) => PcsConnectionQuestionsScreen(
+      initialQuestion: state.uri.queryParameters['q'],
+    ),
+  ),
+  _AccessRoute(
+    access: RouteAccess.pcs,
+    name: AppRoute.relationEvaluation,
+    path: AppPath.relationEvaluation,
+    builder: (context, state) => const RelationEvaluationScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverSupportPlan,
+    path: AppPath.caregiverSupportPlan,
+    builder: (context, state) => const CaregiverSupportPlanScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverLinkCheckIn,
+    path: AppPath.caregiverLinkCheckIn,
+    builder: (context, state) => const CaregiverLinkCheckInScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverEncounter,
+    path: AppPath.caregiverEncounter,
+    builder: (context, state) => const CaregiverEncounterScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverConnectionQuestions,
+    path: AppPath.caregiverConnectionQuestions,
+    builder: (context, state) => const CaregiverConnectionQuestionsScreen(),
+  ),
+  _AccessRoute(
+    access: RouteAccess.caregiver,
+    name: AppRoute.caregiverIntimateMessage,
+    path: AppPath.caregiverIntimateMessage,
+    builder: (context, state) => const CaregiverIntimateMessageScreen(),
+  ),
+];
+
+/// Al cambiar de cuenta de participante se descarta el navegador completo:
+/// también se cierran hojas y rutas con estado local de la cuenta anterior.
 final routerProvider = Provider<GoRouter>((ref) {
+  ref.watch(participantAccountProvider);
+  final demoMode = ref.watch(demoModeProvider);
   final refreshListenable = _SessionRefreshListenable(ref);
   ref.onDispose(refreshListenable.dispose);
 
-  return GoRouter(
+  final router = GoRouter(
     initialLocation: AppPath.activation,
     refreshListenable: refreshListenable,
-    redirect: (context, state) {
-      final session = ref.read(sessionControllerProvider);
-      return _guard(session, state.matchedLocation);
-    },
-    routes: [
-      GoRoute(
-        name: AppRoute.activation,
-        path: AppPath.activation,
-        builder: (context, state) => const ActivationScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.componentGallery,
-        path: AppPath.componentGallery,
-        builder: (context, state) => const ComponentGalleryScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.demoControls,
-        path: AppPath.demoControls,
-        builder: (context, state) => const DemoScenarioControlsScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.unsupportedRole,
-        path: AppPath.unsupportedRole,
-        builder: (context, state) => const UnsupportedRoleScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.pcsHome,
-        path: AppPath.pcsHome,
-        builder: (context, state) => const PcsHomeScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverHome,
-        path: AppPath.caregiverHome,
-        builder: (context, state) => const CaregiverHomeScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.networkBuilder,
-        path: AppPath.networkBuilder,
-        builder: (context, state) => NetworkBuilderScreen(
-          editPersonId: state.uri.queryParameters['edit'],
-        ),
-      ),
-      GoRoute(
-        name: AppRoute.networkMap,
-        path: AppPath.networkMap,
-        builder: (context, state) => const NetworkMapScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.ema,
-        path: AppPath.ema,
-        builder: (context, state) => const EmaFlowScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.emaReference,
-        path: AppPath.emaReference,
-        builder: (context, state) => const EmaReferenceSelectionScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.emaStaleReference,
-        path: AppPath.emaStaleReference,
-        builder: (context, state) => const EmaStaleReferenceScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.safetyPlanStory,
-        path: AppPath.safetyPlanStory,
-        builder: (context, state) => const SafetyPlanStoryScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.safetyPlanEditor,
-        path: AppPath.safetyPlanEditor,
-        builder: (context, state) => const SafetyPlanEditorScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.pcsOnboarding,
-        path: AppPath.pcsOnboarding,
-        builder: (context, state) => const PcsOnboardingScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.connectionHub,
-        path: AppPath.connectionHub,
-        builder: (context, state) => ConnectionHubScreen(
-          initialStep: connectionStepFromQuery(state.uri.queryParameters['s']),
-        ),
-      ),
-      GoRoute(
-        name: AppRoute.notifications,
-        path: AppPath.notifications,
-        builder: (context, state) => const NotificationsScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.crisisMode,
-        path: AppPath.crisisMode,
-        builder: (context, state) => const CrisisModeScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.helpHub,
-        path: AppPath.helpHub,
-        builder: (context, state) => const HelpHubScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.connectionPerson,
-        path: AppPath.connectionPerson,
-        builder: (context, state) => ConnectionPersonScreen(
-          personId: state.uri.queryParameters['p'],
-          initialAction: connectionActionFromQuery(
-            state.uri.queryParameters['a'],
-          ),
-        ),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverLearning,
-        path: AppPath.caregiverLearning,
-        builder: (context, state) => const CaregiverLearningScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverConnections,
-        path: AppPath.caregiverConnections,
-        builder: (context, state) => const CaregiverConnectionsScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverProfile,
-        path: AppPath.caregiverProfile,
-        builder: (context, state) => const CaregiverProfileScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.breathing,
-        path: AppPath.breathing,
-        builder: (context, state) => const BreathingScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caringInbox,
-        path: AppPath.caringInbox,
-        builder: (context, state) => const CaringInboxScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caringCompose,
-        path: AppPath.caringCompose,
-        builder: (context, state) => const CaringComposeScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.pcsConnectionQuestions,
-        path: AppPath.pcsConnectionQuestions,
-        builder: (context, state) => PcsConnectionQuestionsScreen(
-          initialQuestion: state.uri.queryParameters['q'],
-        ),
-      ),
-      GoRoute(
-        name: AppRoute.relationEvaluation,
-        path: AppPath.relationEvaluation,
-        builder: (context, state) => const RelationEvaluationScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverSupportPlan,
-        path: AppPath.caregiverSupportPlan,
-        builder: (context, state) => const CaregiverSupportPlanScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverLinkCheckIn,
-        path: AppPath.caregiverLinkCheckIn,
-        builder: (context, state) => const CaregiverLinkCheckInScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverEncounter,
-        path: AppPath.caregiverEncounter,
-        builder: (context, state) => const CaregiverEncounterScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverConnectionQuestions,
-        path: AppPath.caregiverConnectionQuestions,
-        builder: (context, state) => const CaregiverConnectionQuestionsScreen(),
-      ),
-      GoRoute(
-        name: AppRoute.caregiverIntimateMessage,
-        path: AppPath.caregiverIntimateMessage,
-        builder: (context, state) => const CaregiverIntimateMessageScreen(),
-      ),
-    ],
+    redirect: (context, state) => _guard(
+      ref.read(sessionControllerProvider),
+      declaredRouteAccess(state.topRoute),
+    ),
+    routes: _appRoutes(demoMode),
   );
+  ref.onDispose(router.dispose);
+  return router;
 });
 
-/// Guarda por rol. Devuelve el path al que redirigir, o `null` para permitir la
-/// ubicación actual.
-///
-/// Se expone para pruebas unitarias de la lógica de enrutamiento.
-String? _guard(Session? session, String location) {
-  // La galería de componentes es una pantalla de desarrollo (revisión visual
-  // de la Etapa 1): se permite siempre, con o sin sesión.
-  if (location == AppPath.componentGallery) {
-    return null;
-  }
-
-  // Los controles de demostración son otra pantalla de desarrollo (alternar los
-  // escenarios demo de la tarea 2.10): se permiten siempre, igual que la
-  // galería de componentes, con o sin sesión.
-  if (location == AppPath.demoControls) {
-    return null;
-  }
-
-  // Sin sesión: solo se permite la pantalla de activación.
+String? _guard(Session? session, RouteAccess? access) {
+  if (access == RouteAccess.demo) return null;
   if (session == null) {
-    return location == AppPath.activation ? null : AppPath.activation;
+    return access == RouteAccess.public ? null : AppPath.activation;
   }
-
-  // Sesión con rol no soportado: se conserva la sesión y se dirige a la
-  // pantalla de rol no soportado, sin acceso a ninguna otra pantalla.
   if (!session.hasSupportedRole) {
-    return location == AppPath.unsupportedRole ? null : AppPath.unsupportedRole;
+    return access == RouteAccess.unsupported ? null : AppPath.unsupportedRole;
   }
-
-  final home = homePathForRole(session.role!);
-
-  // Con sesión soportada, la pantalla de activación y la de rol no soportado
-  // redirigen al inicio del rol.
-  if (location == AppPath.activation || location == AppPath.unsupportedRole) {
-    return home;
-  }
-
-  // "Tu mapa de red" es una pantalla del PCS (confirma la Referencia_EMA). Un
-  // Cuidador no accede a ella: se le redirige a su propio inicio. El PCS la
-  // alcanza sin redirección (necesario para que la revisión de referencia
-  // obsoleta de 2.12 navegue aquí como acción primaria).
-  if (location == AppPath.networkMap && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // La construcción del mapa de red es del PCS.
-  if (location == AppPath.networkBuilder && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // El flujo EMA de extremo a extremo (registro diario) es una pantalla del
-  // PCS. Un Cuidador no accede a él: se le redirige a su propio inicio.
-  if (location == AppPath.ema && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // La selección de la Referencia_EMA es una pantalla del PCS (antes del primer
-  // registro). Un Cuidador no accede a ella: se le redirige a su propio inicio.
-  if (location == AppPath.emaReference && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // La revisión de la Referencia_EMA obsoleta es una pantalla del PCS. Un
-  // Cuidador no accede a ella: se le redirige a su propio inicio.
-  if (location == AppPath.emaStaleReference && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // El plan de seguridad (relato y editor) es del PCS. Un Cuidador no accede;
-  // se le redirige a su propio inicio.
-  if ((location == AppPath.safetyPlanStory ||
-          location == AppPath.safetyPlanEditor) &&
-      session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // El onboarding del PCS es del PCS. Un Cuidador no accede; va a su inicio.
-  if (location == AppPath.pcsOnboarding && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // El hub de conexión "Tejiendo vínculos" es del PCS. Un Cuidador no accede.
-  if (location == AppPath.connectionHub && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // Notificaciones, modo crisis y respiración son del PCS.
-  if ((location == AppPath.notifications ||
-          location == AppPath.helpHub ||
-          location == AppPath.connectionPerson ||
-          location == AppPath.crisisMode ||
-          location == AppPath.breathing) &&
-      session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // Las preguntas para conectar del PCS y la evaluación de relación son del PCS.
-  if ((location == AppPath.relationEvaluation ||
-          location == AppPath.pcsConnectionQuestions) &&
-      session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // La bandeja de mensajes de cuidado recibidos es del PCS. No exige una
-  // Asociacion_Activa para abrirse (Requirement 8.11), solo el rol PCS.
-  if (location == AppPath.caringInbox && session.role != UserRole.pcs) {
-    return home;
-  }
-
-  // La redacción de un mensaje de cuidado es del Cuidador.
-  if (location == AppPath.caringCompose &&
-      session.role != UserRole.cuidador) {
-    return home;
-  }
-
-  // Los recorridos del cuidador dependientes de asociación son del Cuidador.
-  if ((location == AppPath.caregiverSupportPlan ||
-          location == AppPath.caregiverLearning ||
-          location == AppPath.caregiverConnections ||
-          location == AppPath.caregiverProfile ||
-          location == AppPath.caregiverLinkCheckIn ||
-          location == AppPath.caregiverEncounter ||
-          location == AppPath.caregiverConnectionQuestions ||
-          location == AppPath.caregiverIntimateMessage) &&
-      session.role != UserRole.cuidador) {
-    return home;
-  }
-
-  // Deniega el acceso al inicio del otro rol: redirige al inicio propio.
-  final otherHome = homePathForRole(
-    session.role == UserRole.pcs ? UserRole.cuidador : UserRole.pcs,
-  );
-  if (location == otherHome) {
-    return home;
-  }
-
-  return null;
+  final role = session.role!;
+  final allowed = switch (access) {
+    RouteAccess.pcs => role == UserRole.pcs,
+    RouteAccess.caregiver => role == UserRole.cuidador,
+    RouteAccess.bothRoles => true,
+    _ => false,
+  };
+  return allowed ? null : homePathForRole(role);
 }
 
-/// Path de inicio correspondiente a un rol soportado.
 String homePathForRole(UserRole role) =>
     role == UserRole.pcs ? AppPath.pcsHome : AppPath.caregiverHome;
 
-/// Guarda por rol expuesta para pruebas. Ver [_guard].
 @visibleForTesting
-String? guardForTest(Session? session, String location) =>
-    _guard(session, location);
+String? guardForTest(
+  Session? session,
+  String location, {
+  bool demoMode = demoBuild,
+}) {
+  final path = Uri.parse(location).path;
+  final route = _appRoutes(demoMode)
+      .whereType<GoRoute>()
+      .where((route) => route.path == path)
+      .firstOrNull;
+  return _guard(session, declaredRouteAccess(route));
+}
 
 /// Puente entre el estado de sesión de Riverpod y `refreshListenable` de
 /// `go_router`: notifica al router cuando cambia la sesión para re-evaluar las

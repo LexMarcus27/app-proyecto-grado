@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -28,6 +29,7 @@ class CaregiverHomeScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final contextAsync = ref.watch(caregiverContextProvider);
+    final name = ref.watch(currentDisplayNameProvider);
     final linked = contextAsync.value != null;
 
     return CaregiverScaffold(
@@ -79,7 +81,7 @@ class CaregiverHomeScreen extends ConsumerWidget {
                         ConstrainedBox(
                           constraints: const BoxConstraints(maxWidth: 230),
                           child: Text(
-                            '¡Hola, ${DemoCaregiver.name}! Qué bueno verte.',
+                            name == null ? '¡Hola! Qué bueno verte.' : '¡Hola, $name! Qué bueno verte.',
                             style: const TextStyle(
                               fontSize: 16,
                               height: 23 / 16,
@@ -424,6 +426,7 @@ class CaregiverDemoPanel extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final textTheme = Theme.of(context).textTheme;
+    if (!ref.watch(demoModeProvider)) return const SizedBox.shrink();
     final controller = ref.read(caregiverDemoControllerProvider);
     return DemoToolsPanel(
       children: [

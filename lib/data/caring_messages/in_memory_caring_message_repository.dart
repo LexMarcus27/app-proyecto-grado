@@ -25,6 +25,8 @@ class InMemoryCaringMessageRepository implements CaringMessageRepository {
     return List.unmodifiable(_messages);
   }
 
+  Future<void> dispose() => _controller.close();
+
   @override
   Future<void> addMessage(SimulatedCaringMessage message) async {
     _messages.add(message);

@@ -58,6 +58,7 @@ class DemoScenarioController extends Notifier<DemoScenario> {
 
   /// Aplica [scenario]: persiste su semilla y actualiza el estado expuesto.
   Future<void> select(DemoScenario scenario) async {
+    if (!ref.read(demoModeProvider)) return;
     await applyDemoScenario(ref.read(journeyRepositoryProvider), scenario);
     state = scenario;
   }

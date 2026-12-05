@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -6,7 +7,7 @@ import '../../app/router.dart';
 import '../../app/theme.dart';
 import '../../app/session_controller.dart';
 import '../../data/journey/demo_seeder.dart';
-import '../../domain/auth/session.dart';
+import '../../data/auth/simulated_auth_service.dart';
 import '../../domain/auth/user_role.dart';
 import '../../domain/journey/demo_scenario.dart';
 import '../network/network_map_screen.dart';
@@ -32,6 +33,7 @@ class DemoScenarioControlsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    if (!ref.watch(demoModeProvider)) return const SizedBox.shrink();
     final textTheme = Theme.of(context).textTheme;
     final current = ref.watch(demoScenarioControllerProvider);
 
@@ -176,6 +178,7 @@ class DemoScenarioControlsScreen extends ConsumerWidget {
     String title,
   ) async {
     if (!await _confirmReplace(context, title)) return;
+    if (!context.mounted) return;
     await _select(ref, scenario);
   }
 
@@ -184,7 +187,7 @@ class DemoScenarioControlsScreen extends ConsumerWidget {
   /// puede dejar obsoleta la selección guardada.
   Future<void> _select(WidgetRef ref, DemoScenario scenario) async {
     await ref.read(demoScenarioControllerProvider.notifier).select(scenario);
-    ref.invalidate(savedEmaReferenceProvider);
+    if (ref.context.mounted) ref.invalidate(savedEmaReferenceProvider);
   }
 
   /// Cambia el rol de la sesión demo sin reiniciar la app, para poder recorrer
@@ -192,10 +195,8 @@ class DemoScenarioControlsScreen extends ConsumerWidget {
   /// del rol elegido al observar el cambio de sesión. Los mensajes simulados no
   /// se persisten (viven en la sesión del repositorio en memoria).
   void _selectRole(WidgetRef ref, UserRole role) {
-    final userId = role == UserRole.cuidador ? 'demo-cuidador' : 'demo-pcs';
-    ref
-        .read(sessionControllerProvider.notifier)
-        .setSession(Session(userId: userId, role: role));
+    if (!ref.read(demoModeProvider)) return;
+    ref.read(sessionControllerProvider.notifier).setSession(demoSession(role));
   }
 
   /// Prepara el escenario de PCS nueva (onboarding no iniciado) y abre la

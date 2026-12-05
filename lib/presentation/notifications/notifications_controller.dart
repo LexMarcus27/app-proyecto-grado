@@ -1,3 +1,4 @@
+import '../../app/di.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../domain/journey/journey.dart';
@@ -28,13 +29,17 @@ class NotificationsState {
 /// enviar nada** externamente (Requirement 12.1). Vive solo en la sesión.
 class NotificationsController extends Notifier<NotificationsState> {
   @override
-  NotificationsState build() => const NotificationsState();
+  NotificationsState build() {
+    ref.watch(participantAccountProvider);
+    return const NotificationsState();
+  }
 
   /// Genera una notificación aleatoria coherente con la elegibilidad actual
   /// (sin red activa, solo recordatorios) y la agrega a la bandeja.
   void simulate() {
+    if (!ref.read(demoModeProvider)) return;
     final journey =
-        ref.read(gatingJourneyProvider).value ?? emptyJourney;
+        ref.read(gatingJourneyProvider).unwrapPrevious().value ?? emptyJourney;
     final notification = createRandomNotification(
       journey,
       previousTemplateId: state.lastTemplateId,
@@ -69,7 +74,7 @@ final notificationsControllerProvider =
 
 /// `true` si no hay personas vinculadas activas (solo se verán recordatorios).
 final notificationsWithoutActiveNetworkProvider = Provider<bool>((ref) {
-  final journey = ref.watch(gatingJourneyProvider).value;
+  final journey = ref.watch(gatingJourneyProvider).unwrapPrevious().value;
   if (journey == null) return true;
   return validCaregivers(journey).isEmpty;
 });

@@ -8,7 +8,9 @@ import '../../domain/safety_plan/safety_plan_draft.dart';
 /// activo. El almacén mantiene un borrador por clave, de modo que alternar de
 /// escenario conserva cada plan por separado (aislamiento, Requirement 7.3).
 final safetyPlanScenarioKeyProvider = Provider<String>((ref) {
-  return ref.watch(demoScenarioControllerProvider).name;
+  return ref.watch(demoModeProvider)
+      ? ref.watch(demoScenarioControllerProvider).name
+      : 'participant';
 });
 
 /// Controlador del borrador del plan de seguridad para el escenario activo.
@@ -38,7 +40,7 @@ class SafetyPlanController extends AsyncNotifier<SafetyPlanDraft> {
   Future<void> edit(
     SafetyPlanDraft Function(SafetyPlanDraft current) transform,
   ) async {
-    final current = state.value ?? createSafetyPlanDraft();
+    final current = state.unwrapPrevious().value ?? createSafetyPlanDraft();
     await _persist(transform(current));
   }
 

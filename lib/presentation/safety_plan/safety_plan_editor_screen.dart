@@ -138,6 +138,7 @@ class _EditorBody extends ConsumerWidget {
                     ],
                     if (plan.contacts.isNotEmpty)
                       const Divider(height: 1, thickness: 1, color: Color(0xFFF0E8E0)),
+                    if (ref.watch(demoModeProvider)) ...[
                     const SizedBox(height: 14),
                     _DashedAction(
                       icon: Icons.people_outline,
@@ -153,6 +154,7 @@ class _EditorBody extends ConsumerWidget {
                         color: ContigoColors.inkMuted,
                       ),
                     ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 16),
@@ -241,12 +243,14 @@ class _EditorBody extends ConsumerWidget {
       backgroundColor: Colors.white,
       builder: (sheetContext) => _ContactPermissionSheet(),
     );
-    if (granted != true) return;
+    if (granted != true || !context.mounted) return;
     final service = ref.read(contactsServiceProvider);
     final ok = await service.requestPermission();
     if (!ok) return;
     final contacts = await service.importContacts();
+    if (!context.mounted) return;
     for (final contact in contacts) {
+      if (!context.mounted) return;
       await _controller(ref).addContact(contact);
     }
   }

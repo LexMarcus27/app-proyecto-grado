@@ -34,7 +34,7 @@ class NotificationsScreen extends ConsumerWidget {
     final state = ref.watch(notificationsControllerProvider);
     final controller = ref.read(notificationsControllerProvider.notifier);
     final withoutNetwork = ref.watch(notificationsWithoutActiveNetworkProvider);
-    final journey = ref.watch(gatingJourneyProvider).value;
+    final journey = ref.watch(gatingJourneyProvider).unwrapPrevious().value;
 
     return Scaffold(
       backgroundColor: ContigoColors.canvas,

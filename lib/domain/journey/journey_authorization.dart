@@ -1,5 +1,4 @@
 import 'invitation_status.dart';
-import 'journey_demo.dart';
 import 'journey_state.dart';
 import 'network_person.dart';
 
@@ -10,13 +9,14 @@ import 'network_person.dart';
 /// Devuelve `true` **solo si** la persona existe, su invitación es
 /// [InvitationStatus.accepted], tiene un `caregiverId` y existe una asociación
 /// que coincide en la tupla exacta (`personId`, `pcsId`, `caregiverId`) y está
-/// activa. [pcsId] por defecto es [currentPcsId].
+/// activa. [pcsId] por defecto es el titular del recorrido.
 bool canStrengthenRelationship(
   JourneyState state,
   String? personId, {
-  String pcsId = currentPcsId,
+  String? pcsId,
 }) {
-  if (personId == null) return false;
+  final owner = pcsId ?? state.pcsId;
+  if (personId == null || owner.isEmpty || owner != state.pcsId) return false;
 
   NetworkPerson? person;
   for (final candidate in state.people) {
@@ -35,7 +35,7 @@ bool canStrengthenRelationship(
   return state.associations.any(
     (association) =>
         association.personId == person!.id &&
-        association.pcsId == pcsId &&
+        association.pcsId == owner &&
         association.caregiverId == person.caregiverId &&
         association.active,
   );
@@ -44,7 +44,7 @@ bool canStrengthenRelationship(
 /// Personas de la red para las que [canStrengthenRelationship] es `true`.
 ///
 /// Portado verbatim del prototipo (`src/journey.ts`, `validCaregivers`). Usa el
-/// PCS por defecto ([currentPcsId]).
+/// titular del recorrido.
 List<NetworkPerson> validCaregivers(JourneyState state) {
   return state.people
       .where((person) => canStrengthenRelationship(state, person.id))

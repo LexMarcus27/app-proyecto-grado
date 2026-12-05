@@ -16,10 +16,15 @@ funciones simuladas locales.
 flutter pub get
 # Si faltan las carpetas de plataforma (android/ ios/), regenéralas:
 flutter create .
-flutter run      # ejecuta la app en un dispositivo/emulador
-flutter test     # corre la suite de pruebas
+flutter run --dart-define=CONTIGO_DEMO=true   # demo con datos ficticios
+flutter test --dart-define=CONTIGO_DEMO=true  # suite de demo y casos de participantes
 flutter analyze  # análisis estático
 ```
+
+La compilación predeterminada corresponde al modo participantes. La
+activación en ese modo se habilitará cuando se configure la autenticación
+autorizada. El [contrato de la sesión 1](docs/continuidad/Contrato_Firebase_sesion_1.md)
+documenta las configuraciones, el aislamiento local y las decisiones para Firebase.
 
 ## Tipografía
 
