@@ -29,3 +29,9 @@ abstract class AuthService {
   /// Cierra la sesión actual.
   Future<void> signOut();
 }
+
+/// Access for synthetic accounts in the development emulator. The participant
+/// activation contract remains separate while the study chooses its method.
+abstract interface class EmulatorPasswordAuth implements AuthService {
+  Future<Session> signIn(String email, String password);
+}

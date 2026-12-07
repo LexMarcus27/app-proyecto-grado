@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app/app.dart';
 import 'app/di.dart';
+import 'app/firebase_emulator_overrides.dart';
 import 'data/journey/demo_seeder.dart';
 
 Future<void> main() async {
@@ -25,8 +26,7 @@ Future<void> main() async {
     // de la Capa_Local. `journeyRepositoryProvider` construye
     // `LocalJourneyRepository` sobre esta instancia por defecto.
     sharedPreferencesProvider.overrideWithValue(prefs),
-    // TODO: inyectar las demás implementaciones (p. ej.):
-    // authServiceProvider.overrideWithValue(SimulatedAuthService()),
+    ...firebaseEmulatorOverrides,
   ];
 
   // Sembrado de la sesión demo en el primer arranque (tarea 2.10): si no hay

@@ -9,6 +9,7 @@ import '../../app/session_controller.dart';
 import '../../app/theme.dart';
 import '../../domain/auth/auth_service.dart';
 import '../widgets/widgets.dart';
+import 'emulator_sign_in_screen.dart';
 
 /// Pantalla de activación por código (Requirement 11), portada del
 /// `MobileScreen01` del prototipo con la propuesta visual M1: marca con hilo,
@@ -92,6 +93,10 @@ class _ActivationScreenState extends ConsumerState<ActivationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final auth = ref.watch(authServiceProvider);
+    if (auth is EmulatorPasswordAuth) {
+      return EmulatorSignInScreen(auth: auth);
+    }
     final code = _codeController.text;
     final demo = ref.watch(demoModeProvider);
     return Scaffold(
