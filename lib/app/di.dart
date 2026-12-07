@@ -135,7 +135,11 @@ final authServiceProvider = Provider<AuthService>(
 /// Por defecto construye la implementación local
 /// ([LocalJourneyRepository]) sobre [sharedPreferencesProvider]. La etapa
 /// Firebase sustituye solo este provider con un override, sin tocar pantallas.
-final journeyRepositoryProvider = Provider<JourneyRepository>((ref) {
+final journeyRepositoryProvider = Provider<JourneyRepository>(
+  (ref) => ref.watch(localJourneyRepositoryProvider),
+);
+
+final localJourneyRepositoryProvider = Provider<JourneyRepository>((ref) {
   final demo = ref.watch(demoModeProvider);
   final account = ref.watch(participantAccountProvider);
   final repository = LocalJourneyRepository(

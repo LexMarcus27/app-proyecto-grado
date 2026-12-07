@@ -1,0 +1,15 @@
+{
+  "name": "contigo-firebase-emulator",
+  "private": true,
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "firebase emulators:start --config firebase.json --project demo-contigo-sesion2 --only auth,firestore",
+    "test": "firebase emulators:exec --config firebase.json --project demo-contigo-sesion2 --only auth,firestore \"node --test rules.test.mjs\"",
+    "seed": "node fixtures.mjs"
+  },
+  "devDependencies": {
+    "firebase": "13.4.0",
+    "firebase-tools": "15.38.1"
+  }
+}

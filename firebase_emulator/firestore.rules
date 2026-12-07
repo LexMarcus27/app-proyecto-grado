@@ -1,0 +1,98 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function accountPath() {
+      return /databases/$(database)/documents/profiles/$(request.auth.uid);
+    }
+
+    function accountIsEnabled() {
+      return request.auth != null
+        && exists(accountPath())
+        && get(accountPath()).data.active == true;
+    }
+
+    function belongsToAccount(link) {
+      let role = get(accountPath()).data.role;
+      return (role == 'pcs' && link.pcsId == request.auth.uid)
+        || (role == 'cuidador' && link.caregiverId == request.auth.uid);
+    }
+
+    function associationPath(id) {
+      return /databases/$(database)/documents/associations/$(id);
+    }
+
+    function invitationPath(id) {
+      return /databases/$(database)/documents/invitations/$(id);
+    }
+
+    function sameTuple(left, right) {
+      return left.pcsId == right.pcsId
+        && left.caregiverId == right.caregiverId
+        && left.personId == right.personId;
+    }
+
+    function acceptedInvitation(link) {
+      let path = invitationPath(link.invitationId);
+      return exists(path)
+        && get(path).data.status == 'accepted'
+        && sameTuple(link, get(path).data);
+    }
+
+    function canUseAssociation(id, view) {
+      let path = associationPath(id);
+      let association = get(path).data;
+      return accountIsEnabled()
+        && association.active == true
+        && view.associationId == id
+        && sameTuple(association, view)
+        && belongsToAccount(association)
+        && acceptedInvitation(association);
+    }
+
+    function canUseAssociationView(id) {
+      let path = /databases/$(database)/documents/associationViews/$(id);
+      return exists(path) && canUseAssociation(id, get(path).data);
+    }
+
+    match /profiles/{uid} {
+      allow get: if request.auth != null
+        && request.auth.uid == uid
+        && resource.data.active == true;
+    }
+
+    match /invitations/{id} {
+      allow get, list: if accountIsEnabled() && belongsToAccount(resource.data);
+    }
+
+    match /associations/{id} {
+      // Solo índice de identificadores. Las consultas deben restringir el
+      // campo de identidad correspondiente al rol y active == true.
+      allow get, list: if accountIsEnabled()
+        && resource.data.active == true
+        && belongsToAccount(resource.data);
+    }
+
+    match /associationViews/{id} {
+      allow get: if canUseAssociation(id, resource.data);
+    }
+
+    // Operación sintética para probar revalidación al volver a la red.
+    // No contiene contenido del estudio y no la llama la app.
+    match /associationChecks/{id}/accounts/{uid} {
+      allow create, update: if request.auth != null
+        && request.auth.uid == uid
+        && canUseAssociationView(id)
+        && request.resource.data.keys().hasOnly(['confirmed'])
+        && request.resource.data.confirmed == true;
+
+      allow get: if request.auth != null
+        && request.auth.uid == uid
+        && canUseAssociationView(id);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
